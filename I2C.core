@@ -513,19 +513,19 @@ parameters :
     paramtype   : generic
 
   DEPTH_CMD :
-    description : Depth of the command FIFO (0 = no FIFO)
+    description : Depth of the command FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic
 
   DEPTH_TX :
-    description : Depth of the TX FIFO (0 = no FIFO)
+    description : Depth of the TX FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic
 
   DEPTH_RX :
-    description : Depth of the RX FIFO (0 = no FIFO)
+    description : Depth of the RX FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic

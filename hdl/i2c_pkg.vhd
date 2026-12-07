@@ -10,6 +10,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-10-22  1.0      mrosiere Created
+-- 2026-12-07  2.0      mrosiere sbi_I2C : DEPTH_* positive, default 1
+--                               (component block regenerated, component.py)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -30,40 +32,6 @@ package i2c_pkg is
   constant I2C_OP_READ_NACK : std_logic_vector(2-1 downto 0) := "11"; -- Read a byte, answer NACK (last byte)
 
 -- [COMPONENT_INSERT][BEGIN]
-component sbi_I2C is
-  generic(
-    NAME                  : string  := "";
-    USER_DEFINE_PRESCALER : boolean := true;                         -- Prescaler register writable by software
-    PRESCALER_RATIO       : std_logic_vector(8-1 downto 0) := x"7C"; -- Default value for prescaler ratio (100 kHz with a 50 MHz clock)
-    MASTER_ENABLE         : boolean := true;                         -- Implement the master (and the cmd register)
-    SLAVE_ENABLE          : boolean := true;                         -- Implement the slave
-    DEPTH_CMD             : natural := 0;
-    DEPTH_TX              : natural := 0;
-    DEPTH_RX              : natural := 0;
-
-    FILENAME_CMD          : string  := "dump_i2c_cmd.txt";
-    FILENAME_TX           : string  := "dump_i2c_tx.txt";
-    FILENAME_RX           : string  := "dump_i2c_rx.txt"
-    );
-  port   (
-    clk_i            : in  std_logic;
-    arst_b_i         : in  std_logic; -- asynchronous reset
-
-    -- Bus
-    sbi_ini_i        : in  sbi_ini_t;
-    sbi_tgt_o        : out sbi_tgt_t;
-
-    -- I2C Interface (open drain : xx_o is always 0, xx_oe_o = 1 pulls the line low)
-    scl_i            : in  std_logic;
-    scl_o            : out std_logic;
-    scl_oe_o         : out std_logic;
-    sda_i            : in  std_logic;
-    sda_o            : out std_logic;
-    sda_oe_o         : out std_logic
-    );
-
-end component sbi_I2C;
-
 component i2c_core is
   generic (
     PRESCALER_WIDTH      : natural := 8;
@@ -195,6 +163,40 @@ component i2c_slave is
     sda_oe_o             : out std_logic                      -- 1 : SDA pulled low
     );
 end component i2c_slave;
+
+component sbi_I2C is
+  generic(
+    NAME                  : string  := "";
+    USER_DEFINE_PRESCALER : boolean := true;                         -- Prescaler register writable by software
+    PRESCALER_RATIO       : std_logic_vector(8-1 downto 0) := x"7C"; -- Default value for prescaler ratio (100 kHz with a 50 MHz clock)
+    MASTER_ENABLE         : boolean := true;                         -- Implement the master (and the cmd register)
+    SLAVE_ENABLE          : boolean := true;                         -- Implement the slave
+    DEPTH_CMD             : positive := 1;                           -- Command FIFO depth (minimum 1)
+    DEPTH_TX              : positive := 1;                           -- TX FIFO depth (minimum 1)
+    DEPTH_RX              : positive := 1;                           -- RX FIFO depth (minimum 1)
+
+    FILENAME_CMD          : string  := "dump_i2c_cmd.txt";
+    FILENAME_TX           : string  := "dump_i2c_tx.txt";
+    FILENAME_RX           : string  := "dump_i2c_rx.txt"
+    );
+  port   (
+    clk_i            : in  std_logic;
+    arst_b_i         : in  std_logic; -- asynchronous reset
+
+    -- Bus
+    sbi_ini_i        : in  sbi_ini_t;
+    sbi_tgt_o        : out sbi_tgt_t;
+
+    -- I2C Interface (open drain : xx_o is always 0, xx_oe_o = 1 pulls the line low)
+    scl_i            : in  std_logic;
+    scl_o            : out std_logic;
+    scl_oe_o         : out std_logic;
+    sda_i            : in  std_logic;
+    sda_o            : out std_logic;
+    sda_oe_o         : out std_logic
+    );
+
+end component sbi_I2C;
 
 -- [COMPONENT_INSERT][END]
 

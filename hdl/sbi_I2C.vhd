@@ -23,6 +23,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-10-22  1.0      mrosiere Created
+-- 2026-12-07  2.0      mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
+--                               default 1 (no more depth 0)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -43,9 +45,9 @@ entity sbi_I2C is
     PRESCALER_RATIO       : std_logic_vector(8-1 downto 0) := x"7C"; -- Default value for prescaler ratio (100 kHz with a 50 MHz clock)
     MASTER_ENABLE         : boolean := true;                         -- Implement the master (and the cmd register)
     SLAVE_ENABLE          : boolean := true;                         -- Implement the slave
-    DEPTH_CMD             : natural := 0;
-    DEPTH_TX              : natural := 0;
-    DEPTH_RX              : natural := 0;
+    DEPTH_CMD             : positive := 1;                           -- Command FIFO depth (minimum 1)
+    DEPTH_TX              : positive := 1;                           -- TX FIFO depth (minimum 1)
+    DEPTH_RX              : positive := 1;                           -- RX FIFO depth (minimum 1)
 
     FILENAME_CMD          : string  := "dump_i2c_cmd.txt";
     FILENAME_TX           : string  := "dump_i2c_tx.txt";

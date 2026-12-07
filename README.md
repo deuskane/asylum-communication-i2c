@@ -71,7 +71,7 @@ The protocol engine, `i2c_core`, has AXI-Stream-like valid/ready interfaces and 
 - Programmable SCL frequency (100 kHz, 400 kHz, 1 MHz...), fixed or software-writable
 - Bus monitor: SCL / SDA synchronizers, START / STOP detection, bus busy flag; the master waits for a free bus before a START
 - Status register: master busy, NACK received, bus busy, slave addressed, slave direction, RX FIFO empty
-- Configurable FIFO depths (0 = no storage)
+- Configurable FIFO depths (minimum 1, default 1)
 - Master or slave removable at elaboration to save area
 - Open-drain outputs for tri-state IO buffers
 - Simulation only: dump of the CMD / TX / RX traffic to text files
@@ -193,9 +193,9 @@ Generics of `sbi_I2C`:
 | `PRESCALER_RATIO` | std_logic_vector(7 downto 0) | `x"7C"` | Reset (or fixed) value of the prescaler ratio (`x"7C"`: 99.6 kHz with a 50 MHz clock) |
 | `MASTER_ENABLE` | boolean | `true` | Implement the master and the `cmd` register |
 | `SLAVE_ENABLE` | boolean | `true` | Implement the slave |
-| `DEPTH_CMD` | natural | `0` | Depth of the command FIFO (0 = no FIFO) |
-| `DEPTH_TX` | natural | `0` | Depth of the TX FIFO (0 = no FIFO) |
-| `DEPTH_RX` | natural | `0` | Depth of the RX FIFO (0 = no FIFO) |
+| `DEPTH_CMD` | positive | `1` | Depth of the command FIFO, minimum 1 |
+| `DEPTH_TX` | positive | `1` | Depth of the TX FIFO, minimum 1 |
+| `DEPTH_RX` | positive | `1` | Depth of the RX FIFO, minimum 1 |
 | `FILENAME_CMD` / `FILENAME_TX` / `FILENAME_RX` | string | `"dump_i2c_cmd.txt"` / `"dump_i2c_tx.txt"` / `"dump_i2c_rx.txt"` | Simulation only: dump files of the accepted commands, sent and received bytes |
 
 The FIFO depths set most of the area of the IP.
@@ -206,13 +206,13 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (master and slave, no FIFO) | 207 | 0 | 91 | 7 | 17 | 0 | 0 | 5014.81 | 1.336 |
+| `syn_default` (master and slave, FIFOs 1/1/1) | 217 | 0 | 117 | 7 | 14 | 0 | 0 | 5926.93 | 1.579 |
 | `syn_sim` (master and slave, FIFOs 4/8/8) | 221 | 20 | 113 | 13 | 20 | 0 | 0 | 11651.17 | 3.104 |
-| `syn_master_only` (no FIFO) | 105 | 0 | 55 | 4 | 10 | 0 | 0 | 2906.54 | 0.774 |
-| `syn_slave_only` (no FIFO) | 115 | 0 | 59 | 3 | 6 | 0 | 0 | 3115.49 | 0.830 |
-| `syn_fixed_prescaler` (master and slave, no FIFO, prescaler fixed to 24) | 202 | 0 | 83 | 7 | 15 | 0 | 0 | 4600.66 | 1.226 |
+| `syn_master_only` (FIFOs 1/1/1) | 114 | 0 | 81 | 4 | 10 | 0 | 0 | 3703.55 | 0.987 |
+| `syn_slave_only` (FIFOs 1/1/1) | 123 | 0 | 79 | 3 | 8 | 0 | 0 | 3688.54 | 0.983 |
+| `syn_fixed_prescaler` (master and slave, FIFOs 1/1/1, prescaler fixed to 24) | 215 | 0 | 109 | 7 | 13 | 0 | 0 | 5510.28 | 1.468 |
 
-¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The FIFO storage (`syn_sim`) is in LUTRAM (`RAM32M`), not in BRAM.
+¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The FIFO storage (`syn_sim`) is in LUTRAM (`RAM32M`), not in BRAM; a FIFO of depth 1 is a register.
 
 ² SkyWater sky130 `sky130_fd_sc_hd`, typical corner (tt, 25 °C, 1.80 V), Yosys 0.33 `synth` + `dfflibmap` + `abc -liberty`: standard-cell area only, no timing constraint, no buffering, clock tree or placement; the FIFO storage becomes flip-flops (no SRAM macro).
 
@@ -292,7 +292,7 @@ Change `cfg.slave_addr` and `prescaler` with `cfg.enable = 0` or while the bus i
 
 ### Master transfers
 
-For each byte, write the command to `cmd`, then its byte to `data` (WRITE) or read the byte from `data` (READ). This order works with every FIFO depth, including 0: with `DEPTH_TX = 0` a write to `data` completes only when the master takes the byte, so the byte must not be written before its command. With FIFOs, several commands and bytes can be written in advance.
+For each byte, write the command to `cmd`, then its byte to `data` (WRITE) or read the byte from `data` (READ). Writing ahead is fine within the FIFOs: never more than `DEPTH_TX` bytes ahead of their command, nor more than `DEPTH_CMD + 1` WRITE commands ahead of their bytes (the master holds one command while it waits for its byte), nor more than `DEPTH_CMD + DEPTH_RX + 1` READ commands ahead of the reads of `data`. Otherwise the write blocks the bus for ever.
 
 At the end of the transfer, wait for `status.busy = 0`, then check `status.nack = 0`.
 
@@ -360,7 +360,7 @@ On a NACK the remaining commands are still executed: check the return value befo
 ### Slave
 
 1. Remote master write: the bytes arrive in the RX FIFO (`status.slave_addressed = 1`, `status.slave_read = 0`); read `data` while `status.rx_empty = 0`. When the RX FIFO is full, SCL is stretched until a byte is read.
-2. Remote master read: write the bytes to `data`, before or during the transfer. When the TX FIFO is empty, SCL is stretched until a byte is written (`status.slave_addressed = 1`, `status.slave_read = 1`). The transfer ends on the NACK of the remote master.
+2. Remote master read: write the bytes to `data`, before (at most `DEPTH_TX`) or during the transfer. When the TX FIFO is empty, SCL is stretched until a byte is written (`status.slave_addressed = 1`, `status.slave_read = 1`). The transfer ends on the NACK of the remote master.
 
 ## Design Verification
 
