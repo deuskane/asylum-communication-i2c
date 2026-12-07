@@ -16,9 +16,12 @@ CAPI=2:
 # 2026-10-22  1.0.0    mrosiere First Release
 #                               One target per verification scenario
 #                               (sim_<scenario>), sim_multi_slave
+# 2026-12-07  2.0.0    mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
+#                               default 1 (no more depth 0) ;
+#                               sim_i2c_master_rx_full, sim_depth1_<test>
 #-----------------------------------------------------------------------------
 
-name        : asylum:communication:I2C:1.0.0
+name        : asylum:communication:I2C:2.0.0
 description : I2C Master / Slave Module
 
 #=========================================

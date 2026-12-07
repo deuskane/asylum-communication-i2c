@@ -446,15 +446,15 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_i2c                     # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_i2c asylum:communication:I2C:1.0.0 --TESTS_LIST=slave_write,master_nack,slave_write
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_i2c asylum:communication:I2C:2.0.0 --TESTS_LIST=slave_write,master_nack,slave_write
 make sim_multi_3
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_multi_3 asylum:communication:I2C:1.0.0 --TESTS_LIST=stretch,nack
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_multi_3 asylum:communication:I2C:2.0.0 --TESTS_LIST=stretch,nack
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_communication_I2C_1.0.0/sim_multi_3-ghdl
+cd build/asylum_communication_I2C_2.0.0/sim_multi_3-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=stretch,nack -gNB_SLAVE=3"
 ```
 
