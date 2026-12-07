@@ -15,16 +15,21 @@
 --                                    status cleared by a new transfer
 --              * master_stretch    : SCL stretched by the bench
 --              * master_prescaler  : SCL period and high phase (ratio 9)
+--              * master_rx_full    : DUT master reads DEPTH_RX + 2 bytes
+--                                    before software reads them : SCL held
+--                                    low while the RX FIFO is full
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_I2C)
+-- 2026-12-07  1.1      mrosiere master_rx_full
 -------------------------------------------------------------------------------
 
 library ieee;
 use     ieee.std_logic_1164.all;
+use     ieee.numeric_std.all;
 
 library uvvm_util;
 context uvvm_util.uvvm_util_context;
@@ -88,6 +93,19 @@ package tb_I2C_master_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
     ;signal   tb_rsp     : in    tb_rsp_t
+    );
+
+  -- DUT master reads depth_rx + 2 bytes, all the commands written before
+  -- software reads data : depth_rx bytes fill the RX FIFO, the next one
+  -- waits in the master, which holds SCL low until a byte is read
+  procedure test_master_rx_full
+    (constant depth_rx   : in    positive
+    ;signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    ;signal   scl        : in    std_logic
+    ;signal   scl_oe     : in    std_logic
     );
 
 end package tb_I2C_master_pkg;
@@ -198,6 +216,45 @@ package body tb_I2C_master_pkg is
     bfm_wait("Prescaler 9", tb_req, tb_rsp);
     wait_status(x"07", x"00", "Prescaler 9 : not busy, ACK, bus free", clk, sbi_if);
     check_scl(C_RATIO, "Prescaler 9", tb_rsp);
+  end procedure;
+
+  procedure test_master_rx_full
+    (constant depth_rx   : in    positive
+    ;signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    ;signal   scl        : in    std_logic
+    ;signal   scl_oe     : in    std_logic
+    ) is
+    constant C_RATIO : natural  := 4;
+    constant C_NB    : positive := depth_rx + 2;
+    variable v_data  : t_byte_array(0 to C_NB-1);
+  begin
+    if C_NB > C_BFM_DATA_MAX
+    then
+      alert(TB_ERROR, "master_rx_full : DEPTH_RX + 2 > " & to_string(C_BFM_DATA_MAX) & " bytes of the I2C BFM", C_TB_SCOPE);
+      return;
+    end if;
+
+    for i in v_data'range loop
+      v_data(i) := std_logic_vector(to_unsigned(16#A0# + i, 8));
+    end loop;
+
+    configure(C_RATIO, 0, '1', "Master", clk, sbi_if);
+    bfm_start(BFM_SLAVE_TRANSMIT, C_ADDR_BFM, bit_time_dut(C_RATIO), C_NONE, v_data, tb_req);
+    master_read(C_ADDR_BFM, C_NB, "Master RX full", clk, sbi_if);
+
+    -- Longer than the transfer of the C_NB bytes : the master has stopped
+    -- after the byte depth_rx + 1
+    wait for C_NB * 10 * bit_time_dut(C_RATIO);
+    check_reg(I2C_STATUS, x"05", "Master RX full : busy, bus busy, RX FIFO not empty", clk, sbi_if);
+    check_value(scl   , '0', MATCH_STD, ERROR, "Master RX full : SCL held low", C_TB_SCOPE);
+    check_value(scl_oe, '1', ERROR, "Master RX full : DUT master pulls SCL low", C_TB_SCOPE);
+
+    check_rx(v_data, "Master RX full", clk, sbi_if);
+    bfm_wait("Master RX full", tb_req, tb_rsp);
+    wait_status(x"27", x"20", "Master RX full : not busy, ACK, bus free, RX FIFO empty", clk, sbi_if);
   end procedure;
 
 end package body tb_I2C_master_pkg;

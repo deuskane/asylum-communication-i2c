@@ -11,6 +11,8 @@
 --              TESTS_LIST : scenarios run in sequence, separated by ','
 --                           (tb_I2C_tests_pkg), each one after a reset
 --                           pulse ; "" : build and elaboration only
+--              DEPTH_CMD / DEPTH_TX / DEPTH_RX : FIFO depths of the DUT,
+--                           also given to the scenarios
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
@@ -19,6 +21,8 @@
 -- 2026-11-20  1.2      mrosiere TESTS_LIST, scenarios in tb_I2C_<group>_pkg,
 --                               helpers in tb_I2C_bfm_pkg, reset pulse
 --                               before each scenario
+-- 2026-12-07  1.3      mrosiere Generics DEPTH_CMD / DEPTH_TX / DEPTH_RX
+--                               (default 4 / 8 / 8)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -46,7 +50,10 @@ use     work.tb_I2C_tests_pkg.all;
 
 entity tb_I2C is
   generic (
-    TESTS_LIST : string := ""                         -- Scenarios, e.g. "master_write,slave_read"
+    TESTS_LIST : string   := ""                       -- Scenarios, e.g. "master_write,slave_read"
+   ;DEPTH_CMD  : positive := 4                        -- FIFO depths of the DUT
+   ;DEPTH_TX   : positive := 8
+   ;DEPTH_RX   : positive := 8
     );
 end tb_I2C;
 
@@ -97,9 +104,9 @@ begin
      ,PRESCALER_RATIO       => C_PRESCALER_RST
      ,MASTER_ENABLE         => true
      ,SLAVE_ENABLE          => true
-     ,DEPTH_CMD             => 4
-     ,DEPTH_TX              => 8
-     ,DEPTH_RX              => 8
+     ,DEPTH_CMD             => DEPTH_CMD
+     ,DEPTH_TX              => DEPTH_TX
+     ,DEPTH_RX              => DEPTH_RX
     )
     port map (
       clk_i      => clk_i
@@ -274,7 +281,7 @@ begin
       do_reset(clk_i, arst_b_i);
 
       log(ID_LOG_HDR, "TEST " & integer'image(i) & "/" & integer'image(list_length(TESTS_LIST)) & " : " & list_item(TESTS_LIST, i), C_SCOPE);
-      run_test(list_item(TESTS_LIST, i), clk_i, sbi_if, tb_req, tb_rsp, i2c_if.scl, scl_oe_o, sda_oe_o);
+      run_test(list_item(TESTS_LIST, i), DEPTH_TX, DEPTH_RX, clk_i, sbi_if, tb_req, tb_rsp, i2c_if.scl, scl_oe_o, sda_oe_o);
     end loop;
 
     report_alert_counters(FINAL);

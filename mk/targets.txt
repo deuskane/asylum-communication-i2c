@@ -5,11 +5,22 @@ lint_ghdl_synth_fixed_prescaler : Synthesis check of sbi_I2C_wrapper, fixed pres
 lint_ghdl_synth_master_only     : Synthesis check of sbi_I2C_wrapper, master only
 lint_ghdl_synth_sim             : Synthesis check of sbi_I2C_wrapper, generics of the sim_* targets
 lint_ghdl_synth_slave_only      : Synthesis check of sbi_I2C_wrapper, slave only (no cmd register)
+sim_depth1_master_nack          : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master writes to an absent slave (NACK)
+sim_depth1_master_read          : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads from the BFM slave
+sim_depth1_master_rx_full       : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
+sim_depth1_master_write         : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master writes to the BFM slave, SCL period (prescaler 4)
+sim_depth1_master_write_read    : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master write + repeated START + read (register read)
+sim_depth1_reset_values         : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - reset values of the registers
+sim_depth1_slave_read           : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master reads 3 bytes from the DUT slave, the bytes beyond DEPTH_TX written during the transfer
+sim_depth1_slave_stretch        : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master reads from the DUT slave, TX FIFO empty (clock stretching)
+sim_depth1_slave_write          : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master writes 4 bytes to the DUT slave, the bytes beyond DEPTH_RX read during the transfer
+sim_depth1_slave_write_read     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master write + repeated START + read from the DUT slave
 sim_i2c                         : Simulation of sbi_I2C (tb_I2C) - build only (scenarios of TESTS_LIST)
 sim_i2c_disabled                : Simulation of sbi_I2C (tb_I2C) - BFM master addresses a disabled I2C (NACK, pads released)
 sim_i2c_master_nack             : Simulation of sbi_I2C (tb_I2C) - DUT master writes to an absent slave (NACK)
 sim_i2c_master_prescaler        : Simulation of sbi_I2C (tb_I2C) - DUT master SCL period with prescaler 9
 sim_i2c_master_read             : Simulation of sbi_I2C (tb_I2C) - DUT master reads from the BFM slave
+sim_i2c_master_rx_full          : Simulation of sbi_I2C (tb_I2C) - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
 sim_i2c_master_stretch          : Simulation of sbi_I2C (tb_I2C) - DUT master write with SCL stretched by the bench
 sim_i2c_master_write            : Simulation of sbi_I2C (tb_I2C) - DUT master writes to the BFM slave, SCL period (prescaler 4)
 sim_i2c_master_write_read       : Simulation of sbi_I2C (tb_I2C) - DUT master write + repeated START + read (register read)

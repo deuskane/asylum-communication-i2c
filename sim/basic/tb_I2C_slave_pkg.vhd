@@ -22,6 +22,9 @@
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_I2C)
 -- 2026-11-20  1.1      mrosiere slave_disabled : address 0 also NACKed
+-- 2026-12-07  1.2      mrosiere slave_write / slave_read : bytes beyond
+--                               DEPTH_RX / DEPTH_TX read / written during
+--                               the transfer
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -41,17 +44,21 @@ use     work.tb_I2C_bfm_pkg.all;
 
 package tb_I2C_slave_pkg is
 
-  -- BFM master writes 4 bytes to the DUT slave
+  -- BFM master writes 4 bytes to the DUT slave ; the bytes that do not fit
+  -- in the RX FIFO (DEPTH_RX) are read during the transfer
   procedure test_slave_write
-    (signal   clk        : in    std_logic
+    (constant depth_rx   : in    positive
+    ;signal   clk        : in    std_logic
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
     ;signal   tb_rsp     : in    tb_rsp_t
     );
 
-  -- BFM master reads 3 bytes from the DUT slave
+  -- BFM master reads 3 bytes from the DUT slave ; the bytes that do not fit
+  -- in the TX FIFO (DEPTH_TX) are written during the transfer
   procedure test_slave_read
-    (signal   clk        : in    std_logic
+    (constant depth_tx   : in    positive
+    ;signal   clk        : in    std_logic
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
     ;signal   tb_rsp     : in    tb_rsp_t
@@ -98,34 +105,47 @@ end package tb_I2C_slave_pkg;
 package body tb_I2C_slave_pkg is
 
   procedure test_slave_write
-    (signal   clk        : in    std_logic
+    (constant depth_rx   : in    positive
+    ;signal   clk        : in    std_logic
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
     ;signal   tb_rsp     : in    tb_rsp_t
     ) is
+    constant C_DATA  : t_byte_array(0 to 3) := (x"DE", x"AD", x"BE", x"EF");
+    -- Bytes read during the transfer : a full RX FIFO stretches SCL, and
+    -- the I2C BFM master does not wait for SCL high
+    constant C_EARLY : natural := C_DATA'length - minimum(depth_rx, C_DATA'length);
   begin
     configure(4, C_ADDR_DUT, '1', "Slave", clk, sbi_if);
-    bfm_start(BFM_MASTER_TRANSMIT, C_ADDR_DUT, C_BIT_TIME_MASTER, t_byte_array'(x"DE", x"AD", x"BE", x"EF"), C_NONE, tb_req);
+    bfm_start(BFM_MASTER_TRANSMIT, C_ADDR_DUT, C_BIT_TIME_MASTER, C_DATA, C_NONE, tb_req);
     wait_status(x"18", x"08", "Slave write : addressed, master writes", clk, sbi_if);
+    check_rx(C_DATA(0 to C_EARLY-1), "Slave write", clk, sbi_if);
     bfm_wait("Slave write", tb_req, tb_rsp);
     wait_status(x"3C", x"00", "Slave write : STOP, bus free, RX FIFO not empty", clk, sbi_if);
-    check_rx(t_byte_array'(x"DE", x"AD", x"BE", x"EF"), "Slave write", clk, sbi_if);
+    check_rx(C_DATA(C_EARLY to C_DATA'high), "Slave write", clk, sbi_if);
     check_reg(I2C_STATUS, x"20", "Slave write : RX FIFO empty", clk, sbi_if);
   end procedure;
 
   procedure test_slave_read
-    (signal   clk        : in    std_logic
+    (constant depth_tx   : in    positive
+    ;signal   clk        : in    std_logic
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
     ;signal   tb_rsp     : in    tb_rsp_t
     ) is
+    constant C_DATA  : t_byte_array(0 to 2) := (x"12", x"34", x"56");
+    -- Bytes written before the transfer : a write to a full TX FIFO waits
+    constant C_AHEAD : natural := minimum(depth_tx, C_DATA'length);
   begin
     configure(4, C_ADDR_DUT, '1', "Slave", clk, sbi_if);
-    write_reg(I2C_DATA, x"12", "Slave read : TX byte 0", clk, sbi_if);
-    write_reg(I2C_DATA, x"34", "Slave read : TX byte 1", clk, sbi_if);
-    write_reg(I2C_DATA, x"56", "Slave read : TX byte 2", clk, sbi_if);
-    bfm_start(BFM_MASTER_CHECK, C_ADDR_DUT, C_BIT_TIME_MASTER, C_NONE, t_byte_array'(x"12", x"34", x"56"), tb_req);
+    for i in 0 to C_AHEAD-1 loop
+      write_reg(I2C_DATA, C_DATA(i), "Slave read : TX byte " & to_string(i), clk, sbi_if);
+    end loop;
+    bfm_start(BFM_MASTER_CHECK, C_ADDR_DUT, C_BIT_TIME_MASTER, C_NONE, C_DATA, tb_req);
     wait_status(x"18", x"18", "Slave read : addressed, master reads", clk, sbi_if);
+    for i in C_AHEAD to C_DATA'high loop
+      write_reg(I2C_DATA, C_DATA(i), "Slave read : TX byte " & to_string(i), clk, sbi_if);
+    end loop;
     bfm_wait("Slave read", tb_req, tb_rsp);
     wait_status(x"3C", x"30", "Slave read : STOP, bus free, last direction read", clk, sbi_if);
   end procedure;
