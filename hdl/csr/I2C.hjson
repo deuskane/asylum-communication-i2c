@@ -22,18 +22,18 @@
 	}
 	{
 	    name         : "DEPTH_TX"
-	    desc         : "Depth of FIFO TX (SW2HW)"
-	    type         : "natural"
+	    desc         : "Depth of FIFO TX (SW2HW), minimum 1"
+	    type         : "positive"
 	}
 	{
 	    name         : "DEPTH_RX"
-	    desc         : "Depth of FIFO RX (HW2SW)"
-	    type         : "natural"
+	    desc         : "Depth of FIFO RX (HW2SW), minimum 1"
+	    type         : "positive"
 	}
 	{
 	    name         : "DEPTH_CMD"
-	    desc         : "Depth of FIFO Command (SW2HW)"
-	    type         : "natural"
+	    desc         : "Depth of FIFO Command (SW2HW), minimum 1"
+	    type         : "positive"
 	}
     ]
 

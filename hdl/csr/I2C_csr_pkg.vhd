@@ -190,9 +190,9 @@ package I2C_csr_pkg is
      ;USER_DEFINE_PRESCALER : boolean -- Parameters to enable the User define Prescaler
      ;PRESCALER_RATIO       : std_logic_vector(7 downto 0) -- Default value for prescaler ratio
      ;MASTER_ENABLE         : boolean -- Master implemented (command FIFO present)
-     ;DEPTH_TX              : natural -- Depth of FIFO TX (SW2HW)
-     ;DEPTH_RX              : natural -- Depth of FIFO RX (HW2SW)
-     ;DEPTH_CMD             : natural -- Depth of FIFO Command (SW2HW)
+     ;DEPTH_TX              : positive -- Depth of FIFO TX (SW2HW), minimum 1
+     ;DEPTH_RX              : positive -- Depth of FIFO RX (HW2SW), minimum 1
+     ;DEPTH_CMD             : positive -- Depth of FIFO Command (SW2HW), minimum 1
     );
     port (
       -- Clock and Reset

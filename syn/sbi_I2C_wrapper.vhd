@@ -18,6 +18,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-10-22  1.0      mrosiere Created
+-- 2026-12-07  2.0      mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
+--                               default 1 (no more depth 0)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -31,9 +33,9 @@ entity sbi_I2C_wrapper is
     PRESCALER_RATIO       : std_logic_vector(8-1 downto 0) := x"7C";
     MASTER_ENABLE         : boolean := true;
     SLAVE_ENABLE          : boolean := true;
-    DEPTH_CMD             : natural := 0;
-    DEPTH_TX              : natural := 0;
-    DEPTH_RX              : natural := 0
+    DEPTH_CMD             : positive := 1; -- minimum 1
+    DEPTH_TX              : positive := 1; -- minimum 1
+    DEPTH_RX              : positive := 1  -- minimum 1
   );
   port (
     clk_i         : in  std_logic;

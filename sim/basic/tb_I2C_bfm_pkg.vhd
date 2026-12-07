@@ -15,6 +15,9 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (helpers of the tb_I2C sequencer)
+-- 2026-12-07  1.1      mrosiere master_write / master_read : each command
+--                               before its byte (README order, no stall at
+--                               FIFO depth 1) ; BFM data arrays of 16 bytes
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -42,6 +45,7 @@ package tb_I2C_bfm_pkg is
   constant C_BIT_TIME_MASTER  : time    := 1 us;    -- SCL period of the BFM master
 
   constant C_NONE             : t_byte_array(0 to -1) := (others => (others => '0'));
+  constant C_BFM_DATA_MAX     : natural := 16;      -- Bytes of a BFM operation, at most
 
   -- Blocking FIFO registers : an access may wait for the I2C transfer
   constant C_SBI_CFG          : t_sbi_bfm_config := (
@@ -76,9 +80,9 @@ package tb_I2C_bfm_pkg is
     bfm_op        : bfm_op_t;
     bfm_addr      : natural;
     bfm_bit_time  : time;
-    bfm_wdata     : t_byte_array(0 to 7);
+    bfm_wdata     : t_byte_array(0 to C_BFM_DATA_MAX-1);
     bfm_wlen      : natural;
-    bfm_rdata     : t_byte_array(0 to 7);
+    bfm_rdata     : t_byte_array(0 to C_BFM_DATA_MAX-1);
     bfm_rlen      : natural;
     bfm_req       : natural;                      -- One more per BFM operation
     stretch_fall  : natural;                      -- Falling edges of SCL to wait
@@ -147,7 +151,8 @@ package tb_I2C_bfm_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     );
 
-  -- DUT master : START, address + W, bytes, STOP (if stop)
+  -- DUT master : START, address + W, bytes, STOP (if stop). Each command
+  -- is written before its byte (README order)
   procedure master_write
     (constant addr       : in    natural
     ;constant data       : in    t_byte_array
@@ -158,7 +163,7 @@ package tb_I2C_bfm_pkg is
     );
 
   -- DUT master : (repeated) START, address + R, nb bytes (ACK except the
-  -- last one), STOP
+  -- last one), STOP. The commands only : read the bytes with check_rx
   procedure master_read
     (constant addr       : in    natural
     ;constant nb         : in    natural
@@ -343,11 +348,11 @@ package body tb_I2C_bfm_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     ) is
   begin
-    write_reg(I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '0', msg & " : TX address + W", clk, sbi_if);
     command(true, false, I2C_CMD_OP_WRITE, msg & " : command START + WRITE", clk, sbi_if);
+    write_reg(I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '0', msg & " : TX address + W", clk, sbi_if);
     for i in data'range loop
-      write_reg(I2C_DATA, data(i), msg & " : TX byte " & to_string(i), clk, sbi_if);
       command(false, stop and i = data'high, I2C_CMD_OP_WRITE, msg & " : command WRITE", clk, sbi_if);
+      write_reg(I2C_DATA, data(i), msg & " : TX byte " & to_string(i), clk, sbi_if);
     end loop;
   end procedure;
 
@@ -359,8 +364,8 @@ package body tb_I2C_bfm_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     ) is
   begin
-    write_reg(I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '1', msg & " : TX address + R", clk, sbi_if);
     command(true, false, I2C_CMD_OP_WRITE, msg & " : command START + WRITE", clk, sbi_if);
+    write_reg(I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '1', msg & " : TX address + R", clk, sbi_if);
     for i in 0 to nb-2 loop
       command(false, false, I2C_CMD_OP_READ_ACK, msg & " : command READ_ACK", clk, sbi_if);
     end loop;

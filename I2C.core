@@ -16,9 +16,12 @@ CAPI=2:
 # 2026-10-22  1.0.0    mrosiere First Release
 #                               One target per verification scenario
 #                               (sim_<scenario>), sim_multi_slave
+# 2026-12-07  2.0.0    mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
+#                               default 1 (no more depth 0) ;
+#                               sim_i2c_master_rx_full, sim_depth1_<test>
 #-----------------------------------------------------------------------------
 
-name        : asylum:communication:I2C:1.0.0
+name        : asylum:communication:I2C:2.0.0
 description : I2C Master / Slave Module
 
 #=========================================
@@ -312,6 +315,14 @@ targets:
       - TESTS_LIST=master_prescaler
 
   #---------------------------------------
+  sim_i2c_master_rx_full:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C) - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
+    parameters      :
+      - TESTS_LIST=master_rx_full
+
+  #---------------------------------------
   sim_i2c_slave_write:
   #---------------------------------------
     << : *sim_i2c
@@ -366,6 +377,122 @@ targets:
     description     : Simulation of sbi_I2C (tb_I2C) - BFM master addresses a disabled I2C (NACK, pads released)
     parameters      :
       - TESTS_LIST=disabled
+
+  #---------------------------------------
+  # tb_I2C with the minimum FIFO depths (DEPTH_CMD = DEPTH_TX =
+  # DEPTH_RX = 1, the default of sbi_I2C) : one sim_depth1_<test> target
+  # per scenario that moves bytes through the FIFOs (not master_stretch,
+  # master_prescaler : same FIFO traffic as master_write ; not
+  # slave_wrong_address, slave_disabled, disabled : no byte)
+  #---------------------------------------
+  sim_depth1_reset_values:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - reset values of the registers
+    parameters      :
+      - TESTS_LIST=reset_values
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_write:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master writes to the BFM slave, SCL period (prescaler 4)
+    parameters      :
+      - TESTS_LIST=master_write
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_read:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads from the BFM slave
+    parameters      :
+      - TESTS_LIST=master_read
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_write_read:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master write + repeated START + read (register read)
+    parameters      :
+      - TESTS_LIST=master_write_read
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_nack:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master writes to an absent slave (NACK)
+    parameters      :
+      - TESTS_LIST=master_nack
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_rx_full:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
+    parameters      :
+      - TESTS_LIST=master_rx_full
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_slave_write:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master writes 4 bytes to the DUT slave, the bytes beyond DEPTH_RX read during the transfer
+    parameters      :
+      - TESTS_LIST=slave_write
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_slave_read:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master reads 3 bytes from the DUT slave, the bytes beyond DEPTH_TX written during the transfer
+    parameters      :
+      - TESTS_LIST=slave_read
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_slave_stretch:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master reads from the DUT slave, TX FIFO empty (clock stretching)
+    parameters      :
+      - TESTS_LIST=slave_stretch
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_slave_write_read:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master write + repeated START + read from the DUT slave
+    parameters      :
+      - TESTS_LIST=slave_write_read
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
 
   #---------------------------------------
   # tb_I2C_multi : compiled once per configuration (NB_SLAVE), scenarios
@@ -486,7 +613,9 @@ parameters :
     paramtype   : generic
 
   #---------------------------------------
-  # Generics of sbi_I2C_wrapper (lint_ghdl_synth_*, syn_*)
+  # Generics of sbi_I2C_wrapper (lint_ghdl_synth_*, syn_*) ; DEPTH_CMD,
+  # DEPTH_TX and DEPTH_RX also of tb_I2C (sim_depth1_*, default 4 / 8 / 8
+  # in tb_I2C)
   #---------------------------------------
   USER_DEFINE_PRESCALER :
     description : true, prescaler register writable by software ; false, ratio fixed to PRESCALER_RATIO
@@ -513,19 +642,19 @@ parameters :
     paramtype   : generic
 
   DEPTH_CMD :
-    description : Depth of the command FIFO (0 = no FIFO)
+    description : Depth of the command FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic
 
   DEPTH_TX :
-    description : Depth of the TX FIFO (0 = no FIFO)
+    description : Depth of the TX FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic
 
   DEPTH_RX :
-    description : Depth of the RX FIFO (0 = no FIFO)
+    description : Depth of the RX FIFO, minimum 1
     datatype    : int
-    default     : 0
+    default     : 1
     paramtype   : generic

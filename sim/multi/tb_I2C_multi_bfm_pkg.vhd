@@ -16,6 +16,8 @@
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (helpers of the tb_I2C_multi
 --                               sequencer)
+-- 2026-12-07  1.1      mrosiere master_write / master_read : each command
+--                               before its byte (README order)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -300,11 +302,11 @@ package body tb_I2C_multi_bfm_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     ) is
   begin
-    write_reg(0, I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '0', msg & " : TX address + W", clk, sbi_if);
     command(true, false, I2C_CMD_OP_WRITE, msg & " : command START + WRITE", clk, sbi_if);
+    write_reg(0, I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '0', msg & " : TX address + W", clk, sbi_if);
     for i in data'range loop
-      write_reg(0, I2C_DATA, data(i), msg & " : TX byte " & to_string(i), clk, sbi_if);
       command(false, stop and i = data'high, I2C_CMD_OP_WRITE, msg & " : command WRITE", clk, sbi_if);
+      write_reg(0, I2C_DATA, data(i), msg & " : TX byte " & to_string(i), clk, sbi_if);
     end loop;
   end procedure;
 
@@ -316,8 +318,8 @@ package body tb_I2C_multi_bfm_pkg is
     ;signal   sbi_if     : inout t_sbi_if
     ) is
   begin
-    write_reg(0, I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '1', msg & " : TX address + R", clk, sbi_if);
     command(true, false, I2C_CMD_OP_WRITE, msg & " : command START + WRITE", clk, sbi_if);
+    write_reg(0, I2C_DATA, std_logic_vector(to_unsigned(addr, 7)) & '1', msg & " : TX address + R", clk, sbi_if);
     for i in 0 to nb-2 loop
       command(false, false, I2C_CMD_OP_READ_ACK, msg & " : command READ_ACK", clk, sbi_if);
     end loop;
