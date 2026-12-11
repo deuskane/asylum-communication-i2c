@@ -414,10 +414,10 @@ The configuration with the FIFO depths 1 was validated with 2 mutants of the dep
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `sbi_I2C` | HDL fileset + CSR generation (not a simulation) |
-| `sim_i2c` | `tb_I2C` | Build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
+| `_sim_i2c` | `tb_I2C` | Build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets and of the list runs |
 | `sim_i2c_<name>` | `tb_I2C` | One target per scenario of `tb_I2C` (`TESTS_LIST=<name>`): `sim_i2c_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_stretch`, `_master_prescaler`, `_master_rx_full`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read`, `_slave_wrong_address`, `_slave_disabled`, `_disabled` (115 checks in all) |
 | `sim_depth1_<name>` | `tb_I2C` | `DEPTH_CMD = DEPTH_TX = DEPTH_RX = 1` (the default of `sbi_I2C`), one target per scenario that moves bytes through the FIFOs: `sim_depth1_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_rx_full`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read` (73 checks in all; `master_stretch` and `master_prescaler` use the FIFOs as `master_write` does, the other ones move no byte) |
-| `sim_multi_3` | `tb_I2C_multi` | Reference configuration, one master and 3 slaves: build and elaboration only (`TESTS_LIST` empty) |
+| `_sim_multi_3` | `tb_I2C_multi` | Reference configuration, one master and 3 slaves: build and elaboration only (`TESTS_LIST` empty, no check) |
 | `sim_multi_3_<name>` | `tb_I2C_multi` | One target per scenario of `tb_I2C_multi` with 3 slaves: `sim_multi_3_write`, `_read`, `_write_read`, `_stretch`, `_nack` (74 checks in all) |
 | `sim_multi_1` | `tb_I2C_multi` | One master and 1 slave, every scenario (37 checks) |
 | `lint_ghdl` | `asylum.sbi_I2C_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/sbi_I2C_wrapper.vhd](syn/sbi_I2C_wrapper.vhd) |
@@ -426,7 +426,7 @@ The configuration with the FIFO depths 1 was validated with 2 mutants of the dep
 
 The reference configuration of a testbench (FIFO depths 4 / 8 / 8 for `tb_I2C`, 3 slaves for `tb_I2C_multi`: the most complete) has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated; so has the configuration of `tb_I2C` with the FIFO depths 1 (without a base target). Every other configuration has one target that runs the whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-communication-i2c/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-communication-i2c/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### How to Run
 
@@ -445,16 +445,16 @@ make TARGETS_FILTER=^sim_i2c_slave nonreg_sim
 To run a list of scenarios, build the testbench once, then run the list without recompiling, either with FuseSoC (same `--build-root` and `--no-export` as the Makefile, so that the build of the target is reused; any generic of the target can be overridden after the VLNV):
 
 ```bash
-make sim_i2c                     # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_i2c asylum:communication:I2C:2.0.0 --TESTS_LIST=slave_write,master_nack,slave_write
-make sim_multi_3
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_multi_3 asylum:communication:I2C:2.0.0 --TESTS_LIST=stretch,nack
+make _sim_i2c                    # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_i2c asylum:communication:I2C:2.0.0 --TESTS_LIST=slave_write,master_nack,slave_write
+make _sim_multi_3
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_multi_3 asylum:communication:I2C:2.0.0 --TESTS_LIST=stretch,nack
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_communication_I2C_2.0.0/sim_multi_3-ghdl
+cd build/asylum_communication_I2C_2.0.0/_sim_multi_3-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=stretch,nack -gNB_SLAVE=3"
 ```
 
