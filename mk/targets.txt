@@ -1,3 +1,5 @@
+_sim_i2c                        : Simulation of sbi_I2C (tb_I2C) - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
+_sim_multi_3                    : Simulation of one master and 3 slaves sbi_I2C (tb_I2C_multi) - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
 default                         : Default Target
 lint_ghdl                       : Lint with GHDL (-Wall analysis and elaboration of sbi_I2C_wrapper)
 lint_ghdl_synth_default         : Synthesis check of sbi_I2C_wrapper, default generics
@@ -15,7 +17,6 @@ sim_depth1_slave_read           : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 
 sim_depth1_slave_stretch        : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master reads from the DUT slave, TX FIFO empty (clock stretching)
 sim_depth1_slave_write          : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master writes 4 bytes to the DUT slave, the bytes beyond DEPTH_RX read during the transfer
 sim_depth1_slave_write_read     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - BFM master write + repeated START + read from the DUT slave
-sim_i2c                         : Simulation of sbi_I2C (tb_I2C) - build only (scenarios of TESTS_LIST)
 sim_i2c_disabled                : Simulation of sbi_I2C (tb_I2C) - BFM master addresses a disabled I2C (NACK, pads released)
 sim_i2c_master_nack             : Simulation of sbi_I2C (tb_I2C) - DUT master writes to an absent slave (NACK)
 sim_i2c_master_prescaler        : Simulation of sbi_I2C (tb_I2C) - DUT master SCL period with prescaler 9
@@ -32,7 +33,6 @@ sim_i2c_slave_write             : Simulation of sbi_I2C (tb_I2C) - BFM master wr
 sim_i2c_slave_write_read        : Simulation of sbi_I2C (tb_I2C) - BFM master write + repeated START + read from the DUT slave
 sim_i2c_slave_wrong_address     : Simulation of sbi_I2C (tb_I2C) - BFM master addresses an other slave (NACK)
 sim_multi_1                     : Simulation of one master and 1 slave sbi_I2C (tb_I2C_multi) - every scenario
-sim_multi_3                     : Simulation of one master and 3 slaves sbi_I2C (tb_I2C_multi) - build only (scenarios of TESTS_LIST)
 sim_multi_3_nack                : Simulation of one master and 3 slaves sbi_I2C (tb_I2C_multi) - write to an absent address (NACK)
 sim_multi_3_read                : Simulation of one master and 3 slaves sbi_I2C (tb_I2C_multi) - the master reads from each slave
 sim_multi_3_stretch             : Simulation of one master and 3 slaves sbi_I2C (tb_I2C_multi) - read with an empty TX FIFO (clock stretching by the slave)
