@@ -30,6 +30,7 @@ sim_i2c_master_write_read       : Simulation of sbi_I2C (tb_I2C) - DUT master wr
 sim_i2c_reset_values            : Simulation of sbi_I2C (tb_I2C) - reset values of the registers
 sim_i2c_slave_disabled          : Simulation of sbi_I2C (tb_I2C) - BFM master addresses a disabled slave (NACK)
 sim_i2c_slave_read              : Simulation of sbi_I2C (tb_I2C) - BFM master reads from the DUT slave
+sim_i2c_slave_scl_skew          : Simulation of sbi_I2C (tb_I2C) - SDA seen 2 clock cycles before the falling edge of SCL (no false START / STOP)
 sim_i2c_slave_stretch           : Simulation of sbi_I2C (tb_I2C) - BFM master reads from the DUT slave, TX FIFO empty (clock stretching)
 sim_i2c_slave_write             : Simulation of sbi_I2C (tb_I2C) - BFM master writes to the DUT slave
 sim_i2c_slave_write_read        : Simulation of sbi_I2C (tb_I2C) - BFM master write + repeated START + read from the DUT slave

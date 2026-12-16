@@ -137,7 +137,7 @@ begin
   i2c_if.scl <= 'H';                                  -- Pull-up
   i2c_if.sda <= 'H';
 
-  scl_i      <= to_x01(i2c_if.scl);
+  scl_i      <= transport to_x01(i2c_if.scl) after tb_req.scl_delay;
   sda_i      <= to_x01(i2c_if.sda);
 
   -----------------------------------------------------------------------------

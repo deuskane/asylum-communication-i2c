@@ -379,6 +379,14 @@ targets:
       - TESTS_LIST=slave_disabled
 
   #---------------------------------------
+  sim_i2c_slave_scl_skew:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C) - SDA seen 2 clock cycles before the falling edge of SCL (no false START / STOP)
+    parameters      :
+      - TESTS_LIST=slave_scl_skew
+
+  #---------------------------------------
   sim_i2c_disabled:
   #---------------------------------------
     << : *sim_i2c

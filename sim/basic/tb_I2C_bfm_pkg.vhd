@@ -89,6 +89,7 @@ package tb_I2C_bfm_pkg is
     stretch_time  : time;                         -- Duration of the stretching
     stretch_req   : natural;                      -- One more per stretching
     scl_mon_clear : boolean;                      -- Toggled : clear the SCL monitor
+    scl_delay     : time;                         -- Delay of SCL at the input of the DUT
   end record;
 
   constant C_TB_REQ_INIT      : tb_req_t := (
@@ -103,7 +104,8 @@ package tb_I2C_bfm_pkg is
     stretch_fall  => 1,
     stretch_time  => 0 ns,
     stretch_req   => 0,
-    scl_mon_clear => false
+    scl_mon_clear => false,
+    scl_delay     => 0 ns
   );
 
   -- Answers of the bench processes (one process drives each element)
@@ -208,6 +210,12 @@ package tb_I2C_bfm_pkg is
   -- Clear the minimum values of the SCL monitor
   procedure scl_mon_clear
     (signal   tb_req     : inout tb_req_t
+    );
+
+  -- Delay of SCL at the input of the DUT (bus idle)
+  procedure scl_delay
+    (constant delay      : in    time
+    ;signal   tb_req     : inout tb_req_t
     );
 
   -- Check the SCL period and high phase of the DUT master since the last clear
@@ -438,6 +446,15 @@ package body tb_I2C_bfm_pkg is
     ) is
   begin
     tb_req.scl_mon_clear <= not tb_req.scl_mon_clear;
+  end procedure;
+
+  procedure scl_delay
+    (constant delay      : in    time
+    ;signal   tb_req     : inout tb_req_t
+    ) is
+  begin
+    tb_req.scl_delay <= delay;
+    wait for 0 ns;
   end procedure;
 
   procedure check_scl
