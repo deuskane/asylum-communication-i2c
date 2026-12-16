@@ -18,6 +18,9 @@
 --              * master_rx_full    : DUT master reads DEPTH_RX + 2 bytes
 --                                    before software reads them : SCL held
 --                                    low while the RX FIFO is full
+--              * master_abort      : cfg.enable = 0 during a transfer : the
+--                                    pending commands and TX bytes are
+--                                    dropped, the next transfer is correct
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -25,6 +28,7 @@
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_I2C)
 -- 2026-12-07  1.1      mrosiere master_rx_full
+-- 2026-12-16  1.2      mrosiere master_abort
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -106,6 +110,19 @@ package tb_I2C_master_pkg is
     ;signal   tb_rsp     : in    tb_rsp_t
     ;signal   scl        : in    std_logic
     ;signal   scl_oe     : in    std_logic
+    );
+
+  -- cfg.enable = 0 during a write to an absent slave, with commands and TX
+  -- bytes pending, then TX bytes written while disabled : all are dropped,
+  -- the next transfer sends its own address byte
+  procedure test_master_abort
+    (constant depth_tx   : in    positive
+    ;signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    ;signal   scl_oe     : in    std_logic
+    ;signal   sda_oe     : in    std_logic
     );
 
 end package tb_I2C_master_pkg;
@@ -255,6 +272,52 @@ package body tb_I2C_master_pkg is
     check_rx(v_data, "Master RX full", clk, sbi_if);
     bfm_wait("Master RX full", tb_req, tb_rsp);
     wait_status(x"27", x"20", "Master RX full : not busy, ACK, bus free, RX FIFO empty", clk, sbi_if);
+  end procedure;
+
+  procedure test_master_abort
+    (constant depth_tx   : in    positive
+    ;signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    ;signal   scl_oe     : in    std_logic
+    ;signal   sda_oe     : in    std_logic
+    ) is
+    constant C_RATIO : natural := 4;
+    -- One TX byte is dropped per clock cycle
+    constant C_FLUSH : time    := (depth_tx + 2) * C_CLK_PERIOD;
+    -- Bytes still in the TX FIFO at the abort (3 at most : less than DEPTH_CMD
+    -- WRITE commands)
+    constant C_DATA  : t_byte_array(0 to minimum(depth_tx, 3)-1) := (others => x"55");
+  begin
+    -- Abort during the address byte : the data bytes are pending
+    configure(C_RATIO, 0, '1', "Master", clk, sbi_if);
+    master_write(C_ADDR_NONE, C_DATA, true, "Aborted write", clk, sbi_if);
+    wait for bit_time_dut(C_RATIO);
+    write_reg(I2C_CFG, x"00", "Abort : enable = 0", clk, sbi_if);
+    wait for C_FLUSH;
+    check_value(scl_oe, '0', ERROR, "Abort : SCL released", C_TB_SCOPE);
+    check_value(sda_oe, '0', ERROR, "Abort : SDA released", C_TB_SCOPE);
+    check_reg(I2C_STATUS, x"20", "Abort : not busy, bus free, RX FIFO empty", clk, sbi_if);
+
+    configure(C_RATIO, 0, '1', "Master after abort", clk, sbi_if);
+    bfm_start(BFM_SLAVE_CHECK, C_ADDR_BFM, bit_time_dut(C_RATIO), t_byte_array'(x"69", x"96"), C_NONE, tb_req);
+    master_write(C_ADDR_BFM, t_byte_array'(x"69", x"96"), true, "Write after abort", clk, sbi_if);
+    bfm_wait("Write after abort", tb_req, tb_rsp);
+    wait_status(x"07", x"00", "Write after abort : not busy, ACK, bus free", clk, sbi_if);
+
+    -- TX bytes written while disabled, more than DEPTH_TX : never blocked
+    write_reg(I2C_CFG, x"00", "Disable : enable = 0", clk, sbi_if);
+    for i in 0 to depth_tx loop
+      write_reg(I2C_DATA, x"AA", "TX byte while disabled", clk, sbi_if);
+    end loop;
+    wait for C_FLUSH;
+
+    configure(C_RATIO, 0, '1', "Master after disable", clk, sbi_if);
+    bfm_start(BFM_SLAVE_CHECK, C_ADDR_BFM, bit_time_dut(C_RATIO), t_byte_array'(0 => x"C3"), C_NONE, tb_req);
+    master_write(C_ADDR_BFM, t_byte_array'(0 => x"C3"), true, "Write after disable", clk, sbi_if);
+    bfm_wait("Write after disable", tb_req, tb_rsp);
+    wait_status(x"07", x"00", "Write after disable : not busy, ACK, bus free", clk, sbi_if);
   end procedure;
 
 end package body tb_I2C_master_pkg;

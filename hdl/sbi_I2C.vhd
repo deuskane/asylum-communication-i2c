@@ -25,6 +25,8 @@
 -- 2026-10-22  1.0      mrosiere Created
 -- 2026-12-07  2.0      mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
 --                               default 1 (no more depth 0)
+-- 2026-12-16  2.1      mrosiere cfg.enable = 0 : the pending TX bytes are
+--                               dropped, as the pending commands
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -98,7 +100,15 @@ architecture rtl of sbi_I2C is
   -- The core is held in reset while cfg.enable = 0
   alias    i2c_core_arst_b        : std_logic        is sw2hw.cfg.enable(0);
 
+  signal   i2c_tx_tready          : std_logic;
+  signal   i2c_cmd_tready         : std_logic;
+
 begin  -- architecture rtl
+
+  -- enable = 0 : the pending commands and TX bytes are dropped
+  -- (FIFO flush, and no blocking write while the I2C is disabled)
+  hw2sw.data.ready <= i2c_tx_tready  or not i2c_core_arst_b;
+  hw2sw.cmd.ready  <= i2c_cmd_tready or not i2c_core_arst_b;
 
   -----------------------------------------------------------------------------
   -- CSR Instance
@@ -136,13 +146,13 @@ begin  -- architecture rtl
     ( clk_i                 => clk_i
      ,arst_b_i              => i2c_core_arst_b
      ,tx_tvalid_i           => sw2hw.data.valid
-     ,tx_tready_o           => hw2sw.data.ready
+     ,tx_tready_o           => i2c_tx_tready
      ,tx_tdata_i            => sw2hw.data.value
      ,rx_tvalid_o           => hw2sw.data.valid
      ,rx_tready_i           => sw2hw.data.ready
      ,rx_tdata_o            => hw2sw.data.value
      ,cmd_tvalid_i          => sw2hw.cmd.valid
-     ,cmd_tready_o          => hw2sw.cmd.ready
+     ,cmd_tready_o          => i2c_cmd_tready
      ,cmd_start_i           => sw2hw.cmd.start(0)
      ,cmd_stop_i            => sw2hw.cmd.stop(0)
      ,cmd_op_i              => sw2hw.cmd.op

@@ -323,6 +323,14 @@ targets:
       - TESTS_LIST=master_rx_full
 
   #---------------------------------------
+  sim_i2c_master_abort:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C) - cfg.enable = 0 during a DUT master write (pending commands and TX bytes dropped), then a correct transfer
+    parameters      :
+      - TESTS_LIST=master_abort
+
+  #---------------------------------------
   sim_i2c_slave_write:
   #---------------------------------------
     << : *sim_i2c
@@ -446,6 +454,17 @@ targets:
     description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
     parameters      :
       - TESTS_LIST=master_rx_full
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_abort:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - cfg.enable = 0 during a DUT master write (pending commands and TX bytes dropped), then a correct transfer
+    parameters      :
+      - TESTS_LIST=master_abort
       - DEPTH_CMD=1
       - DEPTH_TX=1
       - DEPTH_RX=1
