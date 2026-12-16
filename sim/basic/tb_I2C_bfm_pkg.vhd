@@ -113,7 +113,8 @@ package tb_I2C_bfm_pkg is
     bfm_done       : natural;                     -- I2C BFM process
     stretch_done   : natural;                     -- Stretching process
     scl_period_min : time;                        -- SCL monitor : minimum SCL period
-    scl_high_min   : time;                        -- and high phase since the last clear
+    scl_high_min   : time;                        -- high phase
+    scl_low_min    : time;                        -- and low phase since the last clear
   end record;
 
   -- Register write
@@ -218,7 +219,8 @@ package tb_I2C_bfm_pkg is
     ;signal   tb_req     : inout tb_req_t
     );
 
-  -- Check the SCL period and high phase of the DUT master since the last clear
+  -- Check the SCL period, high and low phases of the DUT master since the last
+  -- clear
   procedure check_scl
     (constant ratio      : in    natural
     ;constant msg        : in    string
@@ -465,6 +467,7 @@ package body tb_I2C_bfm_pkg is
   begin
     check_value(tb_rsp.scl_period_min, (4*(ratio+1)+2)*C_CLK_PERIOD, ERROR, msg & " : SCL period = 4*(ratio+1)+2 clock cycles", C_TB_SCOPE);
     check_value(tb_rsp.scl_high_min  , (2*(ratio+1)+2)*C_CLK_PERIOD, ERROR, msg & " : SCL high phase >= 2*(ratio+1)+2 clock cycles", C_TB_SCOPE);
+    check_value(tb_rsp.scl_low_min   , (2*(ratio+1)  )*C_CLK_PERIOD, ERROR, msg & " : SCL low phase >= 2*(ratio+1) clock cycles", C_TB_SCOPE);
   end procedure;
 
   function bit_time_dut
