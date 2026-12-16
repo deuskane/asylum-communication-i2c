@@ -88,7 +88,8 @@ architecture sim of tb_I2C is
   signal   tb_rsp             : tb_rsp_t := (bfm_done       => 0,
                                              stretch_done   => 0,
                                              scl_period_min => 1 sec,
-                                             scl_high_min   => 1 sec);
+                                             scl_high_min   => 1 sec,
+                                             scl_low_min    => 1 sec);
 
 begin
 
@@ -137,7 +138,7 @@ begin
   i2c_if.scl <= 'H';                                  -- Pull-up
   i2c_if.sda <= 'H';
 
-  scl_i      <= to_x01(i2c_if.scl);
+  scl_i      <= transport to_x01(i2c_if.scl) after tb_req.scl_delay;
   sda_i      <= to_x01(i2c_if.sda);
 
   -----------------------------------------------------------------------------
@@ -226,16 +227,21 @@ begin
   p_scl_monitor : process
     variable v_rise       : time    := 0 ns;
     variable v_rise_valid : boolean := false;
+    variable v_fall       : time    := 0 ns;
+    variable v_fall_valid : boolean := false;
     variable v_period_min : time    := 1 sec;
     variable v_high_min   : time    := 1 sec;
+    variable v_low_min    : time    := 1 sec;
   begin
     wait on i2c_if.scl, tb_req.scl_mon_clear;
 
     if tb_req.scl_mon_clear'event
     then
       v_rise_valid := false;
+      v_fall_valid := false;
       v_period_min := 1 sec;
       v_high_min   := 1 sec;
+      v_low_min    := 1 sec;
     elsif i2c_if.scl'event
     then
       if (to_x01(i2c_if.scl) = '1' and to_x01(i2c_if.scl'last_value) = '0')
@@ -243,6 +249,10 @@ begin
         if v_rise_valid and (now - v_rise) < v_period_min
         then
           v_period_min := now - v_rise;
+        end if;
+        if v_fall_valid and (now - v_fall) < v_low_min
+        then
+          v_low_min    := now - v_fall;
         end if;
         v_rise       := now;
         v_rise_valid := true;
@@ -252,11 +262,14 @@ begin
         then
           v_high_min   := now - v_rise;
         end if;
+        v_fall       := now;
+        v_fall_valid := true;
       end if;
     end if;
 
     tb_rsp.scl_period_min <= v_period_min;
     tb_rsp.scl_high_min   <= v_high_min;
+    tb_rsp.scl_low_min    <= v_low_min;
   end process p_scl_monitor;
 
   -----------------------------------------------------------------------------

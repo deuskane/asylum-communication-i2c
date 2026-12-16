@@ -141,13 +141,13 @@ package I2C_csr_pkg is
   type I2C_cfg_sw2hw_t is record
     re         : std_logic; -- Software read
     we         : std_logic; -- Software write
-    enable     : std_logic_vector(0 downto 0); -- 0 : I2C is disabled (held in reset, SCL and SDA released), 1 : I2C is enabled
-    slave_addr : std_logic_vector(6 downto 0); -- 7-bit address of the slave. 0 : slave disabled (0 is the general call address)
+    enable     : std_logic_vector(0 downto 0); -- 0 : I2C is disabled (held in reset) : a transfer in progress is aborted, SCL and SDA are released, the pending commands and TX bytes are dropped (the RX bytes stay in the RX FIFO). 1 : I2C is enabled
+    slave_addr : std_logic_vector(6 downto 0); -- 7-bit address of the slave, 0x08 to 0x77 (0x01 to 0x07 and 0x78 to 0x7F are reserved by the I2C specification, not checked). 0 : slave disabled (0 is the general call address)
   end record I2C_cfg_sw2hw_t;
 
   --==================================
   -- Register    : prescaler
-  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase). Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
+  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase), SCL is low 2*(prescaler+1) CLK cycles : at least 4.7 us at 100 kHz, 1.3 us at 400 kHz. Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
   -- Address     : 0x3
   -- Width       : 8
   -- Sw Access   : rw

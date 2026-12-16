@@ -136,20 +136,20 @@
 #define I2C_CFG 0x2
 
 // Field       : cfg.enable
-// Description : 0 : I2C is disabled (held in reset, SCL and SDA released), 1 : I2C is enabled
+// Description : 0 : I2C is disabled (held in reset) : a transfer in progress is aborted, SCL and SDA are released, the pending commands and TX bytes are dropped (the RX bytes stay in the RX FIFO). 1 : I2C is enabled
 // Range       : [0]
 #define I2C_CFG_ENABLE      0
 #define I2C_CFG_ENABLE_MASK 1
 
 // Field       : cfg.slave_addr
-// Description : 7-bit address of the slave. 0 : slave disabled (0 is the general call address)
+// Description : 7-bit address of the slave, 0x08 to 0x77 (0x01 to 0x07 and 0x78 to 0x7F are reserved by the I2C specification, not checked). 0 : slave disabled (0 is the general call address)
 // Range       : [7:1]
 #define I2C_CFG_SLAVE_ADDR      1
 #define I2C_CFG_SLAVE_ADDR_MASK 127
 
 //==================================
 // Register    : prescaler
-// Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase). Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
+// Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase), SCL is low 2*(prescaler+1) CLK cycles : at least 4.7 us at 100 kHz, 1.3 us at 400 kHz. Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
 // Address     : 0x3
 //==================================
 #define I2C_PRESCALER 0x3

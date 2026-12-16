@@ -30,6 +30,9 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-10-22  1.0      mrosiere Created
+-- 2026-12-16  1.1      mrosiere START / STOP : SCL must stay high 2 cycles
+--                               after the edge of SDA (no false START / STOP
+--                               when SDA changes close to the fall of SCL)
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -99,8 +102,9 @@ architecture rtl of i2c_core is
   signal   sda_sync_b             : std_logic;
   signal   scl                    : std_logic;
   signal   sda                    : std_logic;
-  signal   scl_r                  : std_logic;
-  signal   sda_r                  : std_logic;
+  signal   scl_r                  : std_logic_vector(3-1 downto 0); -- Last samples of SCL, 0 : the most recent
+  signal   sda_r                  : std_logic_vector(3-1 downto 0); -- Last samples of SDA, 0 : the most recent
+  signal   scl_high               : std_logic;
   signal   scl_rise               : std_logic;
   signal   scl_fall               : std_logic;
   signal   bus_start              : std_logic;
@@ -154,24 +158,31 @@ begin  -- architecture rtl
 
   -- START : SDA falls while SCL is high
   -- STOP  : SDA rises while SCL is high
-  -- SCL must be high on 2 consecutive samples, to ignore SDA changing on the
-  -- same sample as SCL
-  scl_rise             <=     scl and not scl_r;
-  scl_fall             <= not scl and     scl_r;
-  bus_start            <= scl and scl_r and     sda_r and not sda;
-  bus_stop             <= scl and scl_r and not sda_r and     sda;
+  -- SCL must be high one sample before the edge of SDA and stay high 2 samples
+  -- after it : with a slow falling edge of SCL, SDA may be seen to change
+  -- before SCL falls, this is not a START nor a STOP
+  --
+  --   sample    : | r(2) | r(1) | r(0) |  now |
+  --   SCL       : |  1   |  1   |  1   |  1   |
+  --   SDA START : |  1   |  0   |  0   |  0   |
+  --   SDA STOP  : |  0   |  1   |  1   |  1   |
+  scl_rise             <=     scl and not scl_r(0);
+  scl_fall             <= not scl and     scl_r(0);
+  scl_high             <= scl and scl_r(0) and scl_r(1) and scl_r(2);
+  bus_start            <= scl_high and     sda_r(2) and not sda_r(1) and not sda_r(0) and not sda;
+  bus_stop             <= scl_high and not sda_r(2) and     sda_r(1) and     sda_r(0) and     sda;
 
   process(clk_i,arst_b_i)
   begin
     if arst_b_i = '0'
     then
-      scl_r      <= '1';
-      sda_r      <= '1';
+      scl_r      <= (others => '1');
+      sda_r      <= (others => '1');
       bus_busy_r <= '0';
     elsif rising_edge(clk_i)
     then
-      scl_r      <= scl;
-      sda_r      <= sda;
+      scl_r      <= scl_r(1 downto 0) & scl;
+      sda_r      <= sda_r(1 downto 0) & sda;
 
       if bus_start = '1'
       then

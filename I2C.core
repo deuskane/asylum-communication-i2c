@@ -19,9 +19,15 @@ CAPI=2:
 # 2026-12-07  2.0.0    mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
 #                               default 1 (no more depth 0) ;
 #                               sim_i2c_master_rx_full, sim_depth1_<test>
+# 2026-12-16  2.0.1    mrosiere cfg.enable = 0 drops the pending TX bytes, as
+#                               the pending commands ; START / STOP valid only
+#                               if SCL stays high 2 cycles after the edge of
+#                               SDA ; README : tLOW in Fast-mode (ratio 32 with
+#                               a 50 MHz clock), abort, reserved addresses ;
+#                               scenarios master_abort, slave_scl_skew
 #-----------------------------------------------------------------------------
 
-name        : asylum:communication:I2C:2.0.0
+name        : asylum:communication:I2C:2.0.1
 description : I2C Master / Slave Module
 
 #=========================================
@@ -323,6 +329,14 @@ targets:
       - TESTS_LIST=master_rx_full
 
   #---------------------------------------
+  sim_i2c_master_abort:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C) - cfg.enable = 0 during a DUT master write (pending commands and TX bytes dropped), then a correct transfer
+    parameters      :
+      - TESTS_LIST=master_abort
+
+  #---------------------------------------
   sim_i2c_slave_write:
   #---------------------------------------
     << : *sim_i2c
@@ -369,6 +383,14 @@ targets:
     description     : Simulation of sbi_I2C (tb_I2C) - BFM master addresses a disabled slave (NACK)
     parameters      :
       - TESTS_LIST=slave_disabled
+
+  #---------------------------------------
+  sim_i2c_slave_scl_skew:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C) - SDA seen 2 clock cycles before the falling edge of SCL (no false START / STOP)
+    parameters      :
+      - TESTS_LIST=slave_scl_skew
 
   #---------------------------------------
   sim_i2c_disabled:
@@ -446,6 +468,17 @@ targets:
     description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - DUT master reads DEPTH_RX + 2 bytes before software reads them (SCL held low while the RX FIFO is full)
     parameters      :
       - TESTS_LIST=master_rx_full
+      - DEPTH_CMD=1
+      - DEPTH_TX=1
+      - DEPTH_RX=1
+
+  #---------------------------------------
+  sim_depth1_master_abort:
+  #---------------------------------------
+    << : *sim_i2c
+    description     : Simulation of sbi_I2C (tb_I2C), FIFO depths 1 - cfg.enable = 0 during a DUT master write (pending commands and TX bytes dropped), then a correct transfer
+    parameters      :
+      - TESTS_LIST=master_abort
       - DEPTH_CMD=1
       - DEPTH_TX=1
       - DEPTH_RX=1

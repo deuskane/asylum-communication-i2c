@@ -15,6 +15,8 @@
 --              * slave_wrong_address : NACK on an other address
 --              * slave_disabled      : NACK if slave address is 0, also on
 --                                      address 0
+--              * slave_scl_skew      : the DUT sees SDA change just before
+--                                      SCL falls : no false START / STOP
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
@@ -25,6 +27,7 @@
 -- 2026-12-07  1.2      mrosiere slave_write / slave_read : bytes beyond
 --                               DEPTH_RX / DEPTH_TX read / written during
 --                               the transfer
+-- 2026-12-16  1.3      mrosiere slave_scl_skew
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -94,6 +97,16 @@ package tb_I2C_slave_pkg is
   -- BFM master addresses a disabled slave (cfg.slave_addr = 0) : NACK, also
   -- on address 0
   procedure test_slave_disabled
+    (signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    );
+
+  -- BFM master writes to the DUT slave, then reads from it, with SCL delayed
+  -- at the input of the DUT : SDA changes 2 clock cycles before SCL falls
+  -- (slow falling edge of SCL). It is neither a START nor a STOP
+  procedure test_slave_scl_skew
     (signal   clk        : in    std_logic
     ;signal   sbi_if     : inout t_sbi_if
     ;signal   tb_req     : inout tb_req_t
@@ -217,6 +230,35 @@ package body tb_I2C_slave_pkg is
     bfm_start(BFM_MASTER_QUICK_NACK, 0, C_BIT_TIME_MASTER, C_NONE, C_NONE, tb_req);
     bfm_wait("Slave disabled, address 0", tb_req, tb_rsp);
     check_reg(I2C_STATUS, x"20", "Slave disabled, address 0 : not addressed, RX FIFO empty", clk, sbi_if);
+  end procedure;
+
+  procedure test_slave_scl_skew
+    (signal   clk        : in    std_logic
+    ;signal   sbi_if     : inout t_sbi_if
+    ;signal   tb_req     : inout tb_req_t
+    ;signal   tb_rsp     : in    tb_rsp_t
+    ) is
+    -- SDA falls and rises between the bits of each byte
+    constant C_DATA : t_byte_array(0 to 1) := (x"55", x"AA");
+  begin
+    -- The BFM master changes SDA a quarter of a bit after SCL falls
+    scl_delay(C_BIT_TIME_MASTER/4 + 2*C_CLK_PERIOD, tb_req);
+    configure(4, C_ADDR_DUT, '1', "Slave, SCL late", clk, sbi_if);
+
+    bfm_start(BFM_MASTER_TRANSMIT, C_ADDR_DUT, C_BIT_TIME_MASTER, C_DATA, C_NONE, tb_req);
+    bfm_wait("SCL late, write", tb_req, tb_rsp);
+    wait_status(x"3C", x"00", "SCL late, write : STOP, bus free, RX FIFO not empty", clk, sbi_if);
+    check_rx(C_DATA, "SCL late, write", clk, sbi_if);
+    check_reg(I2C_STATUS, x"20", "SCL late, write : RX FIFO empty", clk, sbi_if);
+
+    for i in C_DATA'range loop
+      write_reg(I2C_DATA, C_DATA(i), "SCL late, read : TX byte " & to_string(i), clk, sbi_if);
+    end loop;
+    bfm_start(BFM_MASTER_CHECK, C_ADDR_DUT, C_BIT_TIME_MASTER, C_NONE, C_DATA, tb_req);
+    bfm_wait("SCL late, read", tb_req, tb_rsp);
+    wait_status(x"3C", x"30", "SCL late, read : STOP, bus free, last direction read", clk, sbi_if);
+
+    scl_delay(0 ns, tb_req);
   end procedure;
 
 end package body tb_I2C_slave_pkg;
