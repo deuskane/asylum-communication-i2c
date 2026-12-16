@@ -129,7 +129,7 @@ architecture rtl of I2C_registers is
 
   --==================================
   -- Register    : prescaler
-  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase). Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
+  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase), SCL is low 2*(prescaler+1) CLK cycles : at least 4.7 us at 100 kHz, 1.3 us at 400 kHz. Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
   -- Address     : 0x3
   -- Width       : 8
   -- Sw Access   : rw
@@ -440,7 +440,7 @@ begin  -- architecture rtl
 
   --==================================
   -- Register    : prescaler
-  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase). Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
+  -- Description : I2C Clock Prescaler. Master : SCL period is 4*(prescaler+1)+2 CLK cycles (the 2 cycles of synchronization of SCL extend the high phase), SCL is low 2*(prescaler+1) CLK cycles : at least 4.7 us at 100 kHz, 1.3 us at 400 kHz. Slave : the data setup time after a clock stretching is (prescaler+1) CLK cycles
   -- Address     : 0x3
   -- Width       : 8
   -- Sw Access   : rw
