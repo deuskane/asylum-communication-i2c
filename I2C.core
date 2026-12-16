@@ -19,9 +19,15 @@ CAPI=2:
 # 2026-12-07  2.0.0    mrosiere DEPTH_CMD / DEPTH_TX / DEPTH_RX : positive,
 #                               default 1 (no more depth 0) ;
 #                               sim_i2c_master_rx_full, sim_depth1_<test>
+# 2026-12-16  2.0.1    mrosiere cfg.enable = 0 drops the pending TX bytes, as
+#                               the pending commands ; START / STOP valid only
+#                               if SCL stays high 2 cycles after the edge of
+#                               SDA ; README : tLOW in Fast-mode (ratio 32 with
+#                               a 50 MHz clock), abort, reserved addresses ;
+#                               scenarios master_abort, slave_scl_skew
 #-----------------------------------------------------------------------------
 
-name        : asylum:communication:I2C:2.0.0
+name        : asylum:communication:I2C:2.0.1
 description : I2C Master / Slave Module
 
 #=========================================

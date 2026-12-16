@@ -206,11 +206,11 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 
 | Configuration | LUT¹ | LUTRAM¹ | FF¹ | CARRY4¹ | MUXF7/F8¹ | BRAM¹ | DSP¹ | Area² (µm²) | kGE³ |
 |---|---|---|---|---|---|---|---|---|---|
-| `syn_default` (master and slave, FIFOs 1/1/1) | 217 | 0 | 117 | 7 | 14 | 0 | 0 | 5926.93 | 1.579 |
-| `syn_sim` (master and slave, FIFOs 4/8/8) | 221 | 20 | 113 | 13 | 20 | 0 | 0 | 11651.17 | 3.104 |
-| `syn_master_only` (FIFOs 1/1/1) | 114 | 0 | 81 | 4 | 10 | 0 | 0 | 3703.55 | 0.987 |
-| `syn_slave_only` (FIFOs 1/1/1) | 123 | 0 | 79 | 3 | 8 | 0 | 0 | 3688.54 | 0.983 |
-| `syn_fixed_prescaler` (master and slave, FIFOs 1/1/1, prescaler fixed to 24) | 215 | 0 | 109 | 7 | 13 | 0 | 0 | 5510.28 | 1.468 |
+| `syn_default` (master and slave, FIFOs 1/1/1) | 221 | 0 | 121 | 7 | 22 | 0 | 0 | 6079.58 | 1.620 |
+| `syn_sim` (master and slave, FIFOs 4/8/8) | 229 | 20 | 117 | 13 | 17 | 0 | 0 | 11673.70 | 3.110 |
+| `syn_master_only` (FIFOs 1/1/1) | 110 | 0 | 85 | 4 | 10 | 0 | 0 | 3857.45 | 1.028 |
+| `syn_slave_only` (FIFOs 1/1/1) | 128 | 0 | 83 | 3 | 12 | 0 | 0 | 3857.45 | 1.028 |
+| `syn_fixed_prescaler` (master and slave, FIFOs 1/1/1, prescaler fixed to 24) | 218 | 0 | 113 | 7 | 17 | 0 | 0 | 5581.60 | 1.487 |
 
 ¹ Xilinx Artix-7 (LUT6), Yosys 0.33 `synth_xilinx -flatten -noiopad -noclkbuf`, before place and route: every cell of the netlist is counted, Vivado may differ. Identical cells are merged as a vendor tool does (`opt_merge -share_all`): the inverters of an active-low reset net become one; every remaining cell is counted, an `INV` as a `LUT1`. The FIFO storage (`syn_sim`) is in LUTRAM (`RAM32M`), not in BRAM; a FIFO of depth 1 is a register.
 
@@ -386,7 +386,7 @@ On a NACK the remaining commands are still executed: check the return value befo
 
 | File | DUT | Description |
 |------|-----|-------------|
-| [sim/basic/tb_I2C.vhd](sim/basic/tb_I2C.vhd) | `sbi_I2C` | Self-checking UVVM testbench, generics `TESTS_LIST` (scenarios, see below) and `DEPTH_CMD` / `DEPTH_TX` / `DEPTH_RX` (of the DUT; depths 4 / 8 / 8 by default, 1 in the `sim_depth1_*` targets). The registers are accessed with the UVVM SBI BFM, the I2C bus (open drain, pull-up) is driven by the UVVM I2C BFM as master or slave. A bench process stretches SCL on request and a monitor measures the SCL period and high phase; the scenarios drive them through the records `tb_req` / `tb_rsp`. Scenarios in [tb_I2C_reset_pkg](sim/basic/tb_I2C_reset_pkg.vhd), [tb_I2C_master_pkg](sim/basic/tb_I2C_master_pkg.vhd) and [tb_I2C_slave_pkg](sim/basic/tb_I2C_slave_pkg.vhd), names and dispatch in [tb_I2C_tests_pkg](sim/basic/tb_I2C_tests_pkg.vhd), helpers (register accesses, configuration, master transfers, requests to the bench processes, reset pulse) in [tb_I2C_bfm_pkg](sim/basic/tb_I2C_bfm_pkg.vhd) |
+| [sim/basic/tb_I2C.vhd](sim/basic/tb_I2C.vhd) | `sbi_I2C` | Self-checking UVVM testbench, generics `TESTS_LIST` (scenarios, see below) and `DEPTH_CMD` / `DEPTH_TX` / `DEPTH_RX` (of the DUT; depths 4 / 8 / 8 by default, 1 in the `sim_depth1_*` targets). The registers are accessed with the UVVM SBI BFM, the I2C bus (open drain, pull-up) is driven by the UVVM I2C BFM as master or slave. A bench process stretches SCL on request and a monitor measures the SCL period, high and low phases; the scenarios drive them through the records `tb_req` / `tb_rsp`. Scenarios in [tb_I2C_reset_pkg](sim/basic/tb_I2C_reset_pkg.vhd), [tb_I2C_master_pkg](sim/basic/tb_I2C_master_pkg.vhd) and [tb_I2C_slave_pkg](sim/basic/tb_I2C_slave_pkg.vhd), names and dispatch in [tb_I2C_tests_pkg](sim/basic/tb_I2C_tests_pkg.vhd), helpers (register accesses, configuration, master transfers, requests to the bench processes, reset pulse) in [tb_I2C_bfm_pkg](sim/basic/tb_I2C_bfm_pkg.vhd) |
 | [sim/multi/tb_I2C_multi.vhd](sim/multi/tb_I2C_multi.vhd) | `NB_SLAVE+1` x `sbi_I2C` | Self-checking UVVM testbench, generics `TESTS_LIST` and `NB_SLAVE` (1 to 3): one `sbi_I2C` master and `NB_SLAVE` `sbi_I2C` slaves (address `0x10 + k`) on the same bus, one SBI BFM for all the instances (the 2 MSB of the address select the instance). Scenarios in [tb_I2C_multi_transfers_pkg](sim/multi/tb_I2C_multi_transfers_pkg.vhd), names and dispatch in [tb_I2C_multi_tests_pkg](sim/multi/tb_I2C_multi_tests_pkg.vhd), helpers in [tb_I2C_multi_bfm_pkg](sim/multi/tb_I2C_multi_bfm_pkg.vhd) |
 
 The slave clock stretching on a full RX FIFO is not checked: the UVVM I2C BFM master samples the acknowledge without waiting for SCL high. `tb_I2C_multi` uses the FIFO depths 4 / 8 / 8.
@@ -400,12 +400,12 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | Name | Checks | Description |
 |------|--------|-------------|
 | `reset_values` | 5 / 5 | Reset values of `cfg`, `prescaler`, `status`; SCL and SDA released |
-| `master_write` | 7 / 7 | DUT master writes 3 bytes to the BFM slave; SCL period and high phase (ratio 4) |
+| `master_write` | 8 / 8 | DUT master writes 3 bytes to the BFM slave; SCL period, high and low phases (ratio 4) |
 | `master_read` | 7 / 7 | DUT master reads 3 bytes from the BFM slave |
 | `master_write_read` | 7 / 7 | DUT master write + repeated START + read (register read) |
 | `master_nack` | 7 / 7 | DUT master writes to an absent slave: `status.nack = 1`, cleared by the next transfer |
-| `master_stretch` | 8 / - | DUT master write with SCL stretched 3 µs by the bench: the high phase restarts after the stretching |
-| `master_prescaler` | 7 / - | SCL period and high phase with ratio 9 |
+| `master_stretch` | 9 / - | DUT master write with SCL stretched 3 µs by the bench: the high phase restarts after the stretching |
+| `master_prescaler` | 8 / - | SCL period, high and low phases with ratio 9 |
 | `master_rx_full` | 17 / 10 | DUT master reads `DEPTH_RX + 2` bytes, every command written before the first read of `data`: with the RX FIFO full, the master holds SCL low (`status` = busy, bus busy, RX FIFO not empty) until software reads a byte |
 | `master_abort` | 15 / 15 | `cfg.enable = 0` during a write, with commands and TX bytes pending, then more than `DEPTH_TX` bytes written while disabled: all are dropped, the next transfers are correct |
 | `slave_write` | 10 / 10 | BFM master writes 4 bytes to the DUT slave; the bytes beyond `DEPTH_RX` are read during the transfer |
@@ -417,7 +417,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `slave_scl_skew` | 10 / - | BFM master write then read with SCL delayed at the input of the DUT: SDA changes 2 clock cycles before SCL falls, no false START / STOP |
 | `disabled` | 7 / - | NACK and pads released when `cfg.enable = 0` |
 
-The configuration with the FIFO depths 1 was validated with 2 mutants of the depth-1 flags of `fifo_sync` (asylum-component-fifo, the FIFOs of `data` and `cmd`) that no `sim_i2c_*` target kills, each scenario run alone: never empty nor full (killed by the 10 `sim_depth1_*` targets) and never full (`_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_rx_full`, `_slave_read`). A master that does not wait for room in the RX FIFO is killed by `master_rx_full` only, at both depths.
+The configuration with the FIFO depths 1 was validated with 2 mutants of the depth-1 flags of `fifo_sync` (asylum-component-fifo, the FIFOs of `data` and `cmd`) that no `sim_i2c_*` target kills, each scenario run alone: never empty nor full (killed by the 10 `sim_depth1_*` targets other than `_master_abort`, added later) and never full (`_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_rx_full`, `_slave_read`). A master that does not wait for room in the RX FIFO is killed by `master_rx_full` only, at both depths. `master_abort` (both depths) and `slave_scl_skew` fail with the RTL of version 2.0.0.
 
 `tb_I2C_multi` (each scenario first configures every instance; checks with `NB_SLAVE = 3`):
 
@@ -435,8 +435,8 @@ The configuration with the FIFO depths 1 was validated with 2 mutants of the dep
 |--------|----------|-------------|
 | `default` | `sbi_I2C` | HDL fileset + CSR generation (not a simulation) |
 | `_sim_i2c` | `tb_I2C` | Build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets and of the list runs |
-| `sim_i2c_<name>` | `tb_I2C` | One target per scenario of `tb_I2C` (`TESTS_LIST=<name>`): `sim_i2c_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_stretch`, `_master_prescaler`, `_master_rx_full`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read`, `_slave_wrong_address`, `_slave_disabled`, `_disabled` (115 checks in all) |
-| `sim_depth1_<name>` | `tb_I2C` | `DEPTH_CMD = DEPTH_TX = DEPTH_RX = 1` (the default of `sbi_I2C`), one target per scenario that moves bytes through the FIFOs: `sim_depth1_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_rx_full`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read` (73 checks in all; `master_stretch` and `master_prescaler` use the FIFOs as `master_write` does, the other ones move no byte) |
+| `sim_i2c_<name>` | `tb_I2C` | One target per scenario of `tb_I2C` (`TESTS_LIST=<name>`): `sim_i2c_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_stretch`, `_master_prescaler`, `_master_rx_full`, `_master_abort`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read`, `_slave_wrong_address`, `_slave_disabled`, `_slave_scl_skew`, `_disabled` (143 checks in all) |
+| `sim_depth1_<name>` | `tb_I2C` | `DEPTH_CMD = DEPTH_TX = DEPTH_RX = 1` (the default of `sbi_I2C`), one target per scenario that moves bytes through the FIFOs: `sim_depth1_reset_values`, `_master_write`, `_master_read`, `_master_write_read`, `_master_nack`, `_master_rx_full`, `_master_abort`, `_slave_write`, `_slave_read`, `_slave_stretch`, `_slave_write_read` (89 checks in all; `master_stretch` and `master_prescaler` use the FIFOs as `master_write` does, the other ones move no byte) |
 | `_sim_multi_3` | `tb_I2C_multi` | Reference configuration, one master and 3 slaves: build and elaboration only (`TESTS_LIST` empty, no check) |
 | `sim_multi_3_<name>` | `tb_I2C_multi` | One target per scenario of `tb_I2C_multi` with 3 slaves: `sim_multi_3_write`, `_read`, `_write_read`, `_stretch`, `_nack` (74 checks in all) |
 | `sim_multi_1` | `tb_I2C_multi` | One master and 1 slave, every scenario (37 checks) |
@@ -466,15 +466,15 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make _sim_i2c                    # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_i2c asylum:communication:I2C:2.0.0 --TESTS_LIST=slave_write,master_nack,slave_write
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_i2c asylum:communication:I2C:2.0.1 --TESTS_LIST=slave_write,master_nack,slave_write
 make _sim_multi_3
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_multi_3 asylum:communication:I2C:2.0.0 --TESTS_LIST=stretch,nack
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_multi_3 asylum:communication:I2C:2.0.1 --TESTS_LIST=stretch,nack
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_communication_I2C_2.0.0/_sim_multi_3-ghdl
+cd build/asylum_communication_I2C_2.0.1/_sim_multi_3-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=stretch,nack -gNB_SLAVE=3"
 ```
 
